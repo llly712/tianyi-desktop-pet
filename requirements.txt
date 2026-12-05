@@ -9,3 +9,4 @@ imgui
 websockets
 edge-tts
 pygame
+pywebview>=6.0

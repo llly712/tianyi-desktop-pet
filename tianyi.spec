@@ -6,7 +6,7 @@ datas = []
 binaries = []
 hiddenimports = []
 
-for pkg in ("imgui", "glfw", "pybullet", "OpenGL", "edge_tts"):
+for pkg in ("imgui", "glfw", "pybullet", "OpenGL", "edge_tts", "webview"):
     try:
         d, b, h = collect_all(pkg)
         datas += d
@@ -16,7 +16,10 @@ for pkg in ("imgui", "glfw", "pybullet", "OpenGL", "edge_tts"):
         print(f"[spec] collect_all({pkg}) failed: {exc}")
 
 datas += [
-    ("models", "models"),
+    ("index.html", "."),
+    ("ui.css", "."),
+    ("ui.js", "."),
+    ("assets/live2d", "assets/live2d"),
     ("vendor", "vendor"),
     ("assets", "assets"),
     ("tools/oi_worker.py", "tools"),

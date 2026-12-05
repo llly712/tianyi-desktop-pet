@@ -20,7 +20,9 @@ CONFIG_PATH = ROOT / "config.json"
 @dataclass
 class Config:
     # rendering
-    model_path: str = "models/tianyi_model/TID Blue Lolita.Ver.pmx"
+    # The bundled model is a Live2D Cubism 3 model.  The path is relative to
+    # the application root so it also works in a PyInstaller one-folder build.
+    model_path: str = "assets/live2d/LuoTianyi-B-v11/LuoTianyi-B.model3.json"
     scale: float = 1.0
     offset_x: float = 0.0
     offset_y: float = 0.0
@@ -31,8 +33,8 @@ class Config:
     view_mode: str = "full"  # "full" or "half"
 
     # window
-    window_width: int = 360
-    window_height: int = 540
+    window_width: int = 460
+    window_height: int = 700
     window_x: int = -1
     window_y: int = -1
     always_on_top: bool = True
@@ -75,6 +77,11 @@ class Config:
     greet_tts: bool = False
     greet_text: str = "诶嘿~ 洛天依上线啦！"
     default_expression: str = "neutral"
+
+    # Live2D desktop shell
+    use_live2d: bool = True
+    browser_tts: bool = True
+    model_scale: float = 1.0
 
     # ui
     font_path: str = "C:/Windows/Fonts/Deng.ttf"

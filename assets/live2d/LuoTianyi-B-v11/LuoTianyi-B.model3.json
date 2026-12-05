@@ -1,0 +1,57 @@
+{
+  "Version": 3,
+  "FileReferences": {
+    "Moc": "LuoTianyi-B.moc3",
+    "Textures": [
+      "LuoTianyi-B.2048/texture_00.png"
+    ],
+    "Physics": "LuoTianyi-B.physics3.json",
+    "DisplayInfo": "LuoTianyi-B.cdi3.json",
+    "Motions": {
+      "Idle": [
+        {
+          "File": "LuoTianyi-Soft-Idle.motion3.json",
+          "FadeInTime": 0.5,
+          "FadeOutTime": 0.5
+        }
+      ],
+      "Nod": [
+        {
+          "File": "motions/Nod.motion3.json",
+          "FadeInTime": 0.22,
+          "FadeOutTime": 0.22
+        }
+      ],
+      "Wink": [
+        {
+          "File": "motions/Wink.motion3.json",
+          "FadeInTime": 0.22,
+          "FadeOutTime": 0.22
+        }
+      ]
+    }
+  },
+  "Groups": [
+    {
+      "Target": "Parameter",
+      "Name": "EyeBlink",
+      "Ids": [
+        "ParamEyeLOpen",
+        "ParamEyeROpen"
+      ]
+    },
+    {
+      "Target": "Parameter",
+      "Name": "LipSync",
+      "Ids": [
+        "ParamMouthOpenY"
+      ]
+    }
+  ],
+  "HitAreas": [
+    {
+      "Id": "ArtMeshFace",
+      "Name": "Head"
+    }
+  ]
+}

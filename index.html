@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>洛天依 · Live2D 桌宠</title>
+  <link rel="stylesheet" href="ui.css">
+</head>
+<body>
+  <main class="pet-shell">
+    <header class="titlebar drag-region">
+      <div class="brand">
+        <div class="brand-mark">L</div>
+        <div>
+          <div class="brand-name">洛天依</div>
+          <div id="status" class="status">正在启动 Live2D…</div>
+        </div>
+      </div>
+      <div class="window-actions no-drag">
+        <button id="minimize" class="icon-button" aria-label="最小化">−</button>
+        <button id="close" class="icon-button close" aria-label="关闭">×</button>
+      </div>
+    </header>
+
+    <section id="stage-wrap" class="stage-wrap">
+      <canvas id="avatar" width="900" height="1100"></canvas>
+      <div id="model-loading" class="model-loading">
+        <div class="loader"></div>
+        <span>正在加载模型…</span>
+      </div>
+      <div id="model-error" class="model-error hidden">
+        <div class="error-icon">!</div>
+        <strong>模型加载失败</strong>
+        <span>请检查 assets/live2d 中的模型文件</span>
+      </div>
+    </section>
+
+    <section class="conversation">
+      <div id="bubble" class="bubble hidden"></div>
+      <div class="quick-actions no-drag">
+        <button data-motion="Wink">歪头眨眼</button>
+        <button data-motion="Nod">点点头</button>
+        <button data-state="cute">卖个萌</button>
+        <button id="settings-toggle" class="settings-trigger">设置</button>
+      </div>
+      <form id="chat-form" class="chat-form no-drag">
+        <input id="chat-input" autocomplete="off" maxlength="300" placeholder="和洛天依说点什么…">
+        <button type="submit" class="send-button" aria-label="发送">↑</button>
+      </form>
+    </section>
+
+    <aside id="settings" class="settings-panel hidden no-drag">
+      <div class="settings-heading">
+        <div>
+          <div class="eyebrow">PREFERENCES</div>
+          <h2>桌宠设置</h2>
+        </div>
+        <button id="settings-close" class="icon-button">×</button>
+      </div>
+      <label class="setting-row"><span>始终置顶</span><input id="always-on-top" type="checkbox"></label>
+      <label class="setting-row"><span>浏览器语音</span><input id="browser-tts" type="checkbox"></label>
+      <label class="setting-field"><span>AstrBot WebSocket</span><input id="ws-url" type="text" placeholder="留空使用本地模式"></label>
+      <label class="setting-field"><span>连接 Token</span><input id="ws-token" type="password" placeholder="可选"></label>
+      <button id="settings-save" class="save-button">保存设置</button>
+      <p class="settings-hint">模型已切换为 Live2D Cubism，动作由模型内置的 Idle、Nod、Wink 驱动。</p>
+    </aside>
+  </main>
+
+  <script src="assets/live2d/pixi.min.js"></script>
+  <script src="assets/live2d/live2dcubismcore.min.js"></script>
+  <script src="assets/live2d/pixi-live2d-display-cubism4.min.js"></script>
+  <script src="ui.js"></script>
+</body>
+</html>

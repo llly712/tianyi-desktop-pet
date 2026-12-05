@@ -1,0 +1,152 @@
+{
+  "Version": 3,
+  "Parameters": [
+    {
+      "Id": "ParamAngleX",
+      "GroupId": "",
+      "Name": "Head Turn"
+    },
+    {
+      "Id": "ParamAngleY",
+      "GroupId": "",
+      "Name": "Head Pitch"
+    },
+    {
+      "Id": "ParamAngleZ",
+      "GroupId": "",
+      "Name": "Head Tilt"
+    },
+    {
+      "Id": "ParamBodyAngleX",
+      "GroupId": "",
+      "Name": "Body Turn"
+    },
+    {
+      "Id": "ParamBodyAngleZ",
+      "GroupId": "",
+      "Name": "Body Tilt"
+    },
+    {
+      "Id": "ParamBreath",
+      "GroupId": "",
+      "Name": "Breath"
+    },
+    {
+      "Id": "ParamEyeLOpen",
+      "GroupId": "",
+      "Name": "Left Eye Open"
+    },
+    {
+      "Id": "ParamEyeROpen",
+      "GroupId": "",
+      "Name": "Right Eye Open"
+    },
+    {
+      "Id": "ParamEyeBallX",
+      "GroupId": "",
+      "Name": "Gaze X"
+    },
+    {
+      "Id": "ParamEyeBallY",
+      "GroupId": "",
+      "Name": "Gaze Y"
+    },
+    {
+      "Id": "ParamMouthOpenY",
+      "GroupId": "",
+      "Name": "Mouth Open"
+    },
+    {
+      "Id": "ParamMouthForm",
+      "GroupId": "",
+      "Name": "Mouth Form"
+    },
+    {
+      "Id": "ParamWaveTailL",
+      "GroupId": "",
+      "Name": "Left Wave Tail"
+    },
+    {
+      "Id": "ParamWaveTailR",
+      "GroupId": "",
+      "Name": "Right Wave Tail"
+    },
+    {
+      "Id": "ParamHairSwing",
+      "GroupId": "",
+      "Name": "Bangs Sway"
+    },
+    {
+      "Id": "ParamRibbonSwing",
+      "GroupId": "",
+      "Name": "Ribbon Sway"
+    },
+    {
+      "Id": "ParamHairSideL",
+      "GroupId": "",
+      "Name": "Left Side Hair Sway"
+    },
+    {
+      "Id": "ParamHairSideR",
+      "GroupId": "",
+      "Name": "Right Side Hair Sway"
+    },
+    {
+      "Id": "ParamSkirtSwing",
+      "GroupId": "",
+      "Name": "Skirt Fabric Sway"
+    },
+    {
+      "Id": "ParamCuffRibbonL",
+      "GroupId": "",
+      "Name": "Left Cuff Ribbon Sway"
+    },
+    {
+      "Id": "ParamCuffRibbonR",
+      "GroupId": "",
+      "Name": "Right Cuff Ribbon Sway"
+    },
+    {
+      "Id": "ParamArmRaiseL",
+      "Name": "左臂抬起",
+      "GroupId": ""
+    },
+    {
+      "Id": "ParamArmBendL",
+      "Name": "左肘弯曲",
+      "GroupId": ""
+    },
+    {
+      "Id": "ParamWristWaveL",
+      "Name": "左腕摆动",
+      "GroupId": ""
+    }
+  ],
+  "ParameterGroups": [],
+  "Parts": [
+    {
+      "Id": "PartModel",
+      "Name": "Model"
+    },
+    {
+      "Id": "PartBody",
+      "Name": "Body"
+    },
+    {
+      "Id": "PartHead",
+      "Name": "Head"
+    },
+    {
+      "Id": "PartLegs",
+      "Name": "Legs"
+    },
+    {
+      "Id": "PartArmL",
+      "Name": "ArmL"
+    },
+    {
+      "Id": "PartArmR",
+      "Name": "ArmR"
+    }
+  ]
+}
