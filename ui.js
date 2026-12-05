@@ -196,7 +196,21 @@
   });
   window.addEventListener('resize', fitModel);
   window.addEventListener('pywebviewready', init);
-  // The same page is also useful when opened from a browser for diagnostics.
-  // pywebview will still call the guarded init after its bridge is ready.
-  init();
+  // pywebview exposes its bridge asynchronously.  Wait for it so settings
+  // and chat calls use the Python API on the first launch.  A plain browser
+  // has no bridge, so it falls back to the local diagnostic state shortly.
+  if (window.pywebview) {
+    init();
+  } else {
+    const started = performance.now();
+    const waitForBridge = window.setInterval(() => {
+      if (window.pywebview) {
+        window.clearInterval(waitForBridge);
+        init();
+      } else if (performance.now() - started > 1500) {
+        window.clearInterval(waitForBridge);
+        init();
+      }
+    }, 50);
+  }
 })();
