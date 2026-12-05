@@ -1,8 +1,12 @@
 # 洛天依 Live2D 桌宠
 
-一个运行在 Windows 桌面上的 Live2D 洛天依桌宠。双击免安装包中的 `洛天依.exe` 即可启动。拖动左上角的名字移动窗口，点底部按钮让洛天依点头或眨眼。
+一个运行在 Windows 桌面上的 Live2D 洛天依桌宠。拖动左上角的名字移动窗口，点底部按钮让洛天依点头或眨眼。
+
+![洛天依 Live2D 桌宠运行截图](assets/live2d-preview.png)
 
 ## 快速开始
+
+从 [GitHub Releases](https://github.com/llly712/tianyi-desktop-pet/releases/latest) 下载 Windows 免安装 ZIP，完整解压后双击 `洛天依.exe`。
 
 免安装包需要 Windows 10/11 x64 和 Microsoft Edge WebView2 Runtime。源码运行还需要 Python 3.10 或更新版本。
 
