@@ -1,38 +1,20 @@
 # -*- mode: python ; coding: utf-8 -*-
 """PyInstaller spec for the 洛天依 desktop pet (one-folder build)."""
-from PyInstaller.utils.hooks import collect_all, collect_submodules
+from PyInstaller.utils.hooks import collect_all
 
-datas = []
-binaries = []
-hiddenimports = []
-
-for pkg in ("imgui", "glfw", "pybullet", "OpenGL", "edge_tts", "webview"):
-    try:
-        d, b, h = collect_all(pkg)
-        datas += d
-        binaries += b
-        hiddenimports += h
-    except Exception as exc:  # noqa: BLE001
-        print(f"[spec] collect_all({pkg}) failed: {exc}")
-
+datas, binaries, hiddenimports = collect_all("webview")
 datas += [
     ("index.html", "."),
     ("ui.css", "."),
     ("ui.js", "."),
     ("assets/live2d", "assets/live2d"),
-    ("vendor", "vendor"),
-    ("assets", "assets"),
-    ("tools/oi_worker.py", "tools"),
     ("README.md", "."),
     ("LICENSE", "."),
 ]
 
-hiddenimports += collect_submodules("mmdpy")
-hiddenimports += collect_submodules("mmdpy_world")
-
 a = Analysis(
     ["main.py"],
-    pathex=["vendor", "."],
+    pathex=["."],
     binaries=binaries,
     datas=datas,
     hiddenimports=hiddenimports,

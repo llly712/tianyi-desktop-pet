@@ -6,6 +6,8 @@ __pycache__/
 # Virtual environments
 .venv/
 .venv-agent/
+/build/
+/dist/
 
 # Models (large binaries, download/provide your own)
 models/

@@ -4,7 +4,7 @@ from __future__ import annotations
 import dataclasses
 import json
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
 if getattr(sys, "frozen", False):
@@ -15,6 +15,7 @@ else:
     RES_ROOT = ROOT
 
 CONFIG_PATH = ROOT / "config.json"
+DEFAULT_MODEL = "assets/live2d/LuoTianyi-B-v11/LuoTianyi-B.model3.json"
 
 
 @dataclass
@@ -22,7 +23,7 @@ class Config:
     # rendering
     # The bundled model is a Live2D Cubism 3 model.  The path is relative to
     # the application root so it also works in a PyInstaller one-folder build.
-    model_path: str = "assets/live2d/LuoTianyi-B-v11/LuoTianyi-B.model3.json"
+    model_path: str = DEFAULT_MODEL
     scale: float = 1.0
     offset_x: float = 0.0
     offset_y: float = 0.0
@@ -79,9 +80,7 @@ class Config:
     default_expression: str = "neutral"
 
     # Live2D desktop shell
-    use_live2d: bool = True
     browser_tts: bool = True
-    model_scale: float = 1.0
 
     # ui
     font_path: str = "C:/Windows/Fonts/Deng.ttf"
@@ -104,7 +103,11 @@ class Config:
             except (json.JSONDecodeError, OSError):
                 return cfg
             valid = {f.name for f in dataclasses.fields(cls)}
+            if not isinstance(raw, dict):
+                return cfg
             for k, v in raw.items():
                 if k in valid:
                     setattr(cfg, k, v)
+            if not str(cfg.model_path).lower().endswith(".model3.json"):
+                cfg.model_path = DEFAULT_MODEL
         return cfg

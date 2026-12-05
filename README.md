@@ -1,10 +1,10 @@
 # 洛天依 Live2D 桌宠
 
-一个运行在 Windows 桌面上的 Live2D 洛天依桌宠。项目把原来的 PMX/OpenGL 渲染层替换成 PixiJS + Live2D Cubism 运行时，保留 AstrBot WebSocket 接入，并提供不需要密钥的本地聊天模式。
+一个运行在 Windows 桌面上的 Live2D 洛天依桌宠。双击免安装包中的 `洛天依.exe` 即可启动。拖动左上角的名字移动窗口，点底部按钮让洛天依点头或眨眼。
 
 ## 快速开始
 
-需要 Windows 10/11、Python 3.10 或更新版本，以及系统中的 Microsoft Edge WebView2 Runtime。
+免安装包需要 Windows 10/11 x64 和 Microsoft Edge WebView2 Runtime。源码运行还需要 Python 3.10 或更新版本。
 
 ```bash
 python -m venv .venv
@@ -18,15 +18,14 @@ python -m venv .venv
 
 - Live2D Cubism 3 模型渲染，内置 Idle、Nod、Wink 动作
 - 眨眼、注视、呼吸、表情和说话口型驱动
-- 半透明玻璃感聊天面板，支持快捷动作、设置、最小化和关闭
-- 没有任何密钥也能使用本地模式聊天
-- 可选连接 AstrBot WebSocket，配置保存在 `config.json`
-- 使用浏览器系统语音朗读回复，不依赖第三方 TTS Key
-- PyInstaller 单文件夹构建配置已经更新
+- 无边框桌面窗口，支持置顶、拖动、缩放窗口、最小化和关闭
+- 本地陪伴提供预设回复和模型互动，开箱即用，无需密钥
+- 连接 AstrBot 后即可使用服务端的 AI 对话，配置保存在 `config.json`
+- 可选系统中文语音朗读，音色取决于 Windows 安装的语音
 
 ## AstrBot 配置
 
-打开桌宠右下角的“设置”，填写 WebSocket 地址和 Token 后保存。也可以直接编辑 `config.json`。
+打开右下角的「设置」，填写 WebSocket 地址并保存即可连接。支持鉴权的服务还可以填写 Bearer Token。随仓库提供的 AstrBot 插件无需 Token。
 
 ```json
 {
@@ -36,15 +35,16 @@ python -m venv .venv
 }
 ```
 
-如果 `ws_url` 留空，桌宠会保持本地模式，不会反复弹出连接错误。
+清空地址并保存即可回到本地陪伴。源码版的 `config.json` 位于项目根目录，免安装版位于 EXE 旁。已有 PMX 配置会自动切换到内置洛天依模型。要换成自己的 Live2D 模型，可以把 `model_path` 指向完整模型目录中的 `.model3.json`。
 
 ## 打包
 
 ```bash
-pyinstaller tianyi.spec
+.venv\Scripts\python -m pip install "pyinstaller>=6,<7"
+.venv\Scripts\python -m PyInstaller tianyi.spec
 ```
 
-生成的 `dist/洛天依` 目录需要整体保留，模型资源在 `assets/live2d` 中。
+分发或解压时请保留整个 `dist/洛天依` 目录，模型和运行库随包提供。
 
 ## 目录说明
 

@@ -7,19 +7,17 @@ the window does not need an internet connection to render the model.
 """
 from __future__ import annotations
 
+import ctypes
 import json
-import threading
-from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from ctypes import wintypes
+from typing import Any
+from urllib.parse import quote, urlsplit
 
-from .config import Config, ROOT
-if TYPE_CHECKING:
-    from .net import BridgeClient
+import webview
+from bottle import Bottle, HTTPError, static_file
 
-try:
-    import webview
-except ImportError:  # pragma: no cover - surfaced as a friendly startup error
-    webview = None  # type: ignore[assignment]
+from .config import Config, RES_ROOT
+from .net import BridgeClient
 
 
 MOOD_TO_STATE = {
@@ -39,28 +37,25 @@ class PetApi:
     """Methods exposed to the local page through pywebview's JS bridge."""
 
     def __init__(self, app: "Live2DApp") -> None:
-        self.app = app
+        self._app = app
 
     def get_state(self) -> dict[str, Any]:
-        return self.app.state()
+        self._app.page_ready = True
+        return self._app.state()
 
     def send_message(self, text: str) -> dict[str, Any]:
-        return self.app.send_message(text)
+        return self._app.send_message(text)
 
     def save_settings(self, values: dict[str, Any]) -> dict[str, Any]:
-        return self.app.save_settings(values)
-
-    def trigger_motion(self, name: str) -> bool:
-        self.app.emit({"type": "motion", "name": name})
-        return True
+        return self._app.save_settings(values)
 
     def close(self) -> bool:
-        self.app.close()
+        self._app.close()
         return True
 
     def minimize(self) -> bool:
-        if self.app.window:
-            self.app.window.minimize()
+        if self._app.window:
+            self._app.window.minimize()
         return True
 
 
@@ -69,93 +64,141 @@ class Live2DApp:
         self.cfg = cfg
         self.window = None
         self.api = PetApi(self)
-        self.bridge: Any = None
+        self.bridge: BridgeClient | None = None
         self.bridge_connected = False
-        self._loaded = False
-        self._closed = threading.Event()
+        self.page_ready = False
+        self.bridge_status = ""
+        self.model = cfg.resolve_model().resolve()
 
-    # ------------------------------------------------------------ lifecycle
+    def assets(self) -> Bottle:
+        server = Bottle()
+
+        @server.get("/")
+        def index():
+            return static_file("index.html", root=str(RES_ROOT))
+
+        @server.get("/<name:re:ui\\.(css|js)>")
+        def ui(name):
+            return static_file(name, root=str(RES_ROOT))
+
+        @server.get("/runtime/<name:re:(pixi|live2dcubismcore|pixi-live2d-display-cubism4)\\.min\\.js>")
+        def runtime(name):
+            return static_file(name, root=str(RES_ROOT / "assets" / "live2d"))
+
+        @server.get("/model/<name:path>")
+        def model(name):
+            allowed = (".moc3", ".model3.json", ".motion3.json", ".exp3.json",
+                       ".physics3.json", ".pose3.json", ".cdi3.json", ".png", ".webp", ".jpg")
+            if not name.lower().endswith(allowed):
+                return HTTPError(404)
+            return static_file(name, root=str(self.model.parent))
+
+        return server
+
     def run(self) -> None:
-        if webview is None:
-            raise RuntimeError(
-                "Live2D 桌宠需要 pywebview。请运行 `python -m pip install -r requirements.txt`。"
-            )
-
-        self._start_bridge()
-        page = ROOT / "index.html"
-        if not page.exists():
-            raise FileNotFoundError(page)
-
         self.window = webview.create_window(
             "洛天依 · Live2D 桌宠",
-            # Pass a Windows filesystem path so pywebview's built-in local
-            # HTTP server can infer the project root and serve model assets.
-            url=str(page),
+            url=self.assets(),
             js_api=self.api,
             width=int(self.cfg.window_width),
             height=int(self.cfg.window_height),
+            x=self.cfg.window_x if self.cfg.window_x != -1 else None,
+            y=self.cfg.window_y if self.cfg.window_y != -1 else None,
             min_size=(360, 520),
             resizable=True,
             frameless=True,
             transparent=True,
-            easy_drag=True,
+            easy_drag=False,
             on_top=bool(self.cfg.always_on_top),
             confirm_close=False,
         )
-        self.window.events.closed += self._on_closed
-        webview.start(http_server=True, debug=False)
+        self.window.events.moved += self._on_moved
+        self.window.events.resized += self._on_resized
+        self._start_bridge()
+        try:
+            webview.start(gui="edgechromium")
+        finally:
+            if self.bridge:
+                self.bridge.stop()
+            self.cfg.save()
 
     def _start_bridge(self) -> None:
+        if self.bridge:
+            previous, self.bridge = self.bridge, None
+            previous.stop()
+        self.bridge_connected = False
+        self.bridge_status = ""
         if not self.cfg.ws_url.strip():
             return
-        from .net import BridgeClient
 
-        self.bridge = BridgeClient(
+        bridge = BridgeClient(
             self.cfg.ws_url.strip(),
             self.cfg.ws_token,
-            on_message=self._on_bridge_message,
-            on_status=self._on_bridge_status,
+            on_message=lambda msg: self._on_bridge_message(msg) if self.bridge is bridge else None,
+            on_status=lambda ok, info: self._on_bridge_status(ok, info) if self.bridge is bridge else None,
         )
-        self.bridge.start()
+        self.bridge = bridge
+        bridge.start()
 
-    def _on_closed(self) -> None:
-        self._closed.set()
-        self.cfg.save()
+    def _on_moved(self, x: int, y: int) -> None:
+        self.cfg.window_x, self.cfg.window_y = x, y
+
+    def _on_resized(self, width: int, height: int) -> None:
+        self.cfg.window_width, self.cfg.window_height = width, height
+
+    def _set_always_on_top(self, enabled: bool) -> None:
+        if self.window and enabled != self.cfg.always_on_top:
+            # Schedule the change on the window's thread from a JS API callback.
+            hwnd = wintypes.HWND(self.window.native.Handle.ToInt64())
+            order = wintypes.HWND(-1 if enabled else -2)
+            keep_geometry = 0x0001 | 0x0002
+            no_activate = 0x0010
+            async_position = 0x4000
+            if not ctypes.windll.user32.SetWindowPos(
+                hwnd, order, 0, 0, 0, 0, keep_geometry | no_activate | async_position
+            ):
+                raise ctypes.WinError()
+        self.cfg.always_on_top = enabled
 
     # -------------------------------------------------------------- state/api
     def state(self) -> dict[str, Any]:
-        model = self.cfg.resolve_model()
         return {
-            "title": "洛天依",
-            "modelUrl": "assets/live2d/LuoTianyi-B-v11/LuoTianyi-B.model3.json",
-            "modelReady": model.exists(),
-            "bridgeConfigured": bool(self.cfg.ws_url.strip()),
-            "bridgeConnected": self.bridge_connected,
+            "modelUrl": f"/model/{quote(self.model.name)}",
+            "wsUrl": self.cfg.ws_url,
+            "hasToken": bool(self.cfg.ws_token),
             "status": self._status_text(),
             "alwaysOnTop": bool(self.cfg.always_on_top),
-            "browserTts": bool(self.cfg.browser_tts),
-            "greetText": self.cfg.greet_text,
+            "browserTts": bool(self.cfg.browser_tts and self.cfg.tts_enabled),
+            "greetText": self.cfg.greet_text if self.cfg.greet_on_start else "",
         }
 
     def _status_text(self) -> str:
         if self.bridge_connected:
             return "云端已连接"
         if self.cfg.ws_url.strip():
-            return "正在连接云端"
-        return "本地模式 · 可直接聊天"
+            return self.bridge_status or "正在连接 AstrBot…"
+        return "本地陪伴"
 
     def save_settings(self, values: dict[str, Any]) -> dict[str, Any]:
+        url = str(values.get("wsUrl", self.cfg.ws_url)).strip()
+        try:
+            parsed = urlsplit(url)
+            if url and (parsed.scheme not in ("ws", "wss") or not parsed.hostname):
+                raise ValueError()
+        except ValueError:
+            return {"error": "请输入有效的 ws:// 或 wss:// 地址"}
         if "alwaysOnTop" in values:
-            self.cfg.always_on_top = bool(values["alwaysOnTop"])
-            if self.window:
-                self.window.on_top = self.cfg.always_on_top
+            self._set_always_on_top(bool(values["alwaysOnTop"]))
+        previous = (self.cfg.ws_url, self.cfg.ws_token)
+        self.cfg.ws_url = url
+        if "wsToken" in values:
+            self.cfg.ws_token = str(values["wsToken"]).strip()
         if "browserTts" in values:
             self.cfg.browser_tts = bool(values["browserTts"])
-        if "wsUrl" in values:
-            self.cfg.ws_url = str(values["wsUrl"] or "").strip()
-        if "wsToken" in values:
-            self.cfg.ws_token = str(values["wsToken"] or "").strip()
+            self.cfg.tts_enabled = self.cfg.browser_tts
         self.cfg.save()
+        if previous != (self.cfg.ws_url, self.cfg.ws_token):
+            self._start_bridge()
         return self.state()
 
     def send_message(self, text: str) -> dict[str, Any]:
@@ -186,19 +229,20 @@ class Live2DApp:
     @staticmethod
     def _local_reply(text: str) -> str:
         if any(word in text for word in ("你好", "嗨", "在吗")):
-            return "诶嘿，我在这里！云端还没配置好，不过本地聊天已经可以用啦。"
+            return "诶嘿，我在这里！今天过得怎么样？"
         if any(word in text for word in ("谢谢", "感谢")):
             return "不用客气呀，能陪着你我就很开心！"
         if "你是谁" in text:
             return "我是洛天依，你的 Live2D 桌面伙伴。"
         if any(word in text for word in ("再见", "拜拜")):
             return "下次见，记得回来找我玩哦。"
-        return f"我收到啦：{text}\n连接 AstrBot 后，我就能继续和你聊天。"
+        return "我在这儿陪你。想聊更多的话，可以在设置里连接 AstrBot。"
 
     # --------------------------------------------------------------- events
     def _on_bridge_status(self, ok: bool, info: str) -> None:
         self.bridge_connected = bool(ok)
-        self.emit({"type": "status", "text": self._status_text(), "detail": info})
+        self.bridge_status = "" if ok else "AstrBot 已断开 · 正在重连"
+        self.emit({"type": "status", "text": self._status_text()})
 
     def _on_bridge_message(self, msg: dict[str, Any]) -> None:
         if msg.get("type") != "reply":
@@ -211,13 +255,13 @@ class Live2DApp:
         self.emit({"type": "reply", "text": text, "state": MOOD_TO_STATE.get(mood, "idle")})
 
     def emit(self, payload: dict[str, Any]) -> None:
-        if not self.window or not self._loaded:
+        if not self.window or not self.page_ready:
             return
         script = f"window.petReceive({json.dumps(payload, ensure_ascii=False)});"
         try:
-            self.window.evaluate_js(script)
-        except Exception:
-            pass
+            self.window.run_js(script)
+        except webview.errors.WebViewException:
+            self.page_ready = False
 
     def close(self) -> None:
         if self.window:

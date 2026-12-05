@@ -1,12 +1,2 @@
-numpy
-scipy
-Pillow
-PyOpenGL
-PyOpenGL-accelerate
-glfw
-pybullet
-imgui
-websockets
-edge-tts
-pygame
-pywebview>=6.0
+pywebview==6.2.1
+websockets>=14,<17
