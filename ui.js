@@ -13,7 +13,7 @@
   let model = null;
   let core = null;
   let petState = 'idle';
-  let currentState = null;
+  let smile = 0;
   let browserTts = true;
   let stateTimer = null;
   let mouth = 0;
@@ -23,20 +23,14 @@
   let utterance;
   let elapsed = 0;
   let delta = 0;
+  const pointer = { x: 0, y: 0 };
+  const gaze = { x: 0, y: 0 };
   const parameters = new Set();
   let initialized = false;
 
-  const profiles = {
-    idle: { x: 0, y: 0, z: 0, eyeX: 0, eyeY: 0, smile: 0.08 },
-    cute: { x: -4, y: 2, z: -6, eyeX: -0.2, eyeY: 0.1, smile: 0.35 },
-    happy: { x: 0, y: 1, z: 3, eyeX: 0, eyeY: 0.05, smile: 0.55 },
-    thinking: { x: 5, y: 6, z: 9, eyeX: 0.45, eyeY: 0.35, smile: 0.12 },
-    sad: { x: -2, y: -3, z: -4, eyeX: 0, eyeY: -0.25, smile: -0.28 },
-    angry: { x: 2, y: 1, z: -3, eyeX: 0, eyeY: 0, smile: -0.42 },
-    shy: { x: -4, y: 1, z: -8, eyeX: -0.2, eyeY: 0, smile: 0.28 },
-    surprised: { x: 0, y: 6, z: 2, eyeX: 0, eyeY: 0.1, smile: 0.1 },
-    sleepy: { x: -1, y: -4, z: -5, eyeX: 0, eyeY: -.2, smile: 0 },
-    speaking: { x: 0, y: 1, z: 2, eyeX: 0, eyeY: 0, smile: 0.22 }
+  const smiles = {
+    idle: .08, cute: .35, happy: .55, thinking: .12, sad: -.28,
+    angry: -.42, shy: .28, surprised: .1, sleepy: 0, speaking: .22
   };
 
   const api = () => window.pywebview && window.pywebview.api;
@@ -77,21 +71,44 @@
     if (parameters.has(id)) core.addParameterValueById(id, value);
   }
 
+  function setParameter(id, value) {
+    if (parameters.has(id)) core.setParameterValueById(id, value);
+  }
+
+  function setPointer(clientX, clientY) {
+    const bounds = stage.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return;
+    const x = (clientX - bounds.left) / bounds.width;
+    const y = (clientY - bounds.top) / bounds.height;
+    // Keep the response soft even when the cursor is far across the desktop.
+    pointer.x = Math.tanh((x - .5) * 2.4);
+    pointer.y = Math.tanh((.26 - y) * 2.4);
+  }
+
+  async function followDesktopPointer() {
+    try {
+      if (!document.hidden) {
+        const position = await callApi('get_pointer');
+        if (position) setPointer(position[0] * window.innerWidth, position[1] * window.innerHeight);
+      }
+    } catch (error) {
+      pointer.x = pointer.y = 0;
+    }
+    window.setTimeout(followDesktopPointer, 80);
+  }
+
   function applyParams(dt) {
     if (!core) return;
-    const profile = profiles[petState] || profiles.idle;
-    const smooth = Math.min(1, dt * 5.5);
-    const target = (currentState ||= { x: 0, y: 0, z: 0, eyeX: 0, eyeY: 0, smile: 0 });
-    for (const key of Object.keys(target)) target[key] += ((profile[key] || 0) - target[key]) * smooth;
+    const smooth = 1 - Math.exp(-dt * 7);
+    gaze.x += (pointer.x - gaze.x) * smooth;
+    gaze.y += (pointer.y - gaze.y) * smooth;
+    smile += ((smiles[petState] ?? smiles.idle) - smile) * smooth;
     if (!gesturePlaying) {
-      addParameter('ParamAngleX', target.x);
-      addParameter('ParamAngleY', target.y);
-      addParameter('ParamAngleZ', target.z);
-      addParameter('ParamBodyAngleX', target.x * .24);
-      addParameter('ParamBodyAngleZ', target.z * .4);
-      addParameter('ParamEyeBallX', target.eyeX);
-      addParameter('ParamEyeBallY', target.eyeY);
-      addParameter('ParamMouthForm', target.smile);
+      setParameter('ParamAngleX', gaze.x * 2.8);
+      setParameter('ParamAngleY', gaze.y * 2);
+      setParameter('ParamEyeBallX', gaze.x * .58);
+      setParameter('ParamEyeBallY', gaze.y * .45);
+      addParameter('ParamMouthForm', smile);
     }
     elapsed += dt;
     const mouthTarget = petState === 'speaking' ? .12 + .9 * Math.max(0, Math.sin(elapsed * 24)) : 0;
@@ -122,7 +139,7 @@
       app.ticker.maxFPS = 45;
       model = await PIXI.live2d.Live2DModel.from(url, { autoInteract: false, autoUpdate: false });
       core = model.internalModel.coreModel;
-      for (const id of ['ParamAngleX', 'ParamAngleY', 'ParamAngleZ', 'ParamBodyAngleX', 'ParamBodyAngleZ',
+      for (const id of ['ParamAngleX', 'ParamAngleY',
         'ParamEyeBallX', 'ParamEyeBallY', 'ParamMouthForm', 'ParamMouthOpenY']) {
         if (core.getParameterIndex(id) < core.getParameterCount()) parameters.add(id);
       }
@@ -134,8 +151,12 @@
         delta = Math.min(.1, app.ticker.deltaMS / 1000);
         model.update(app.ticker.deltaMS);
       });
-      stage.addEventListener('pointermove', (event) => model.focus(event.offsetX, event.offsetY));
-      stage.addEventListener('pointerleave', () => model.focus(stage.clientWidth / 2, stage.clientHeight / 2));
+      if (api()?.get_pointer) {
+        followDesktopPointer();
+      } else {
+        stage.addEventListener('pointermove', (event) => setPointer(event.clientX, event.clientY));
+        stage.addEventListener('pointerleave', () => { pointer.x = pointer.y = 0; });
+      }
       document.addEventListener('visibilitychange', () => {
         if (document.hidden) app.ticker.stop();
         else app.ticker.start();

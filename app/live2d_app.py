@@ -49,6 +49,21 @@ class PetApi:
     def save_settings(self, values: dict[str, Any]) -> dict[str, Any]:
         return self._app.save_settings(values)
 
+    def get_pointer(self) -> list[float] | None:
+        window = self._app.window
+        if not window or not window.native:
+            return None
+        hwnd = wintypes.HWND(window.native.Handle.ToInt64())
+        point, client = wintypes.POINT(), wintypes.RECT()
+        user32 = ctypes.windll.user32
+        if not (user32.GetCursorPos(ctypes.byref(point))
+                and user32.ScreenToClient(hwnd, ctypes.byref(point))
+                and user32.GetClientRect(hwnd, ctypes.byref(client))):
+            return None
+        if client.right > 0 and client.bottom > 0:
+            return [point.x / client.right, point.y / client.bottom]
+        return None
+
     def close(self) -> bool:
         self._app.close()
         return True
